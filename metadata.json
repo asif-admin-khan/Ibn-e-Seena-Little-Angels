@@ -1,0 +1,8 @@
+{
+  "name": "Ibn-e-Seena Little Angels High School & College",
+  "description": "Official portal for Ibn-e-Seena Little Angels High School & College, Pishin, Balochistan. Online admissions, academic curriculum, notice board, and student/parent community portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

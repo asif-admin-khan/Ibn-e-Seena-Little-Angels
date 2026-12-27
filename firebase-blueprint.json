@@ -1,0 +1,86 @@
+{
+  "entities": {
+    "userProfile": {
+      "title": "UserProfile",
+      "description": "User profile data for authenticated students, parents, and school staff",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 256 },
+        "displayName": { "type": "string", "maxLength": 128 },
+        "photoURL": { "type": "string", "maxLength": 1024 },
+        "role": { "type": "string", "enum": ["admin", "student", "parent"] },
+        "createdAt": { "type": "string", "description": "ISO timestamp or server timestamp" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "admissionApplication": {
+      "title": "AdmissionApplication",
+      "description": "Student admission application submitted to Ibn-e-Seena Little Angels School & College",
+      "type": "object",
+      "properties": {
+        "applicantUid": { "type": "string", "maxLength": 128 },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "fatherName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "gradeLevel": { "type": "string", "maxLength": 60 },
+        "gender": { "type": "string", "maxLength": 20 },
+        "dateOfBirth": { "type": "string", "maxLength": 30 },
+        "previousSchool": { "type": "string", "maxLength": 150 },
+        "address": { "type": "string", "maxLength": 250 },
+        "status": { "type": "string", "enum": ["submitted", "under_review", "approved", "interview_scheduled", "rejected"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["studentName", "fatherName", "phone", "gradeLevel", "status"]
+    },
+    "inquiry": {
+      "title": "Inquiry",
+      "description": "General or admission inquiry submitted through the school contact form",
+      "type": "object",
+      "properties": {
+        "studentName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "className": { "type": "string", "maxLength": 60 },
+        "message": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["new", "contacted", "closed"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["studentName", "phone", "className", "message"]
+    },
+    "notice": {
+      "title": "Notice",
+      "description": "Official school notice or announcement posted by administration",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "content": { "type": "string", "maxLength": 2000 },
+        "category": { "type": "string", "enum": ["academic", "admission", "examination", "holiday", "event"] },
+        "authorEmail": { "type": "string", "maxLength": 256 },
+        "isPinned": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "content", "category", "authorEmail"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/userProfile" },
+      "description": "User profile information"
+    },
+    "/admissions/{applicationId}": {
+      "schema": { "$ref": "#/entities/admissionApplication" },
+      "description": "Online admission applications submitted by parents or students"
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/inquiry" },
+      "description": "Public inquiries received via contact form"
+    },
+    "/notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/notice" },
+      "description": "School notices and public announcements"
+    }
+  }
+}

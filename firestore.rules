@@ -1,0 +1,129 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny all documents
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'king.asif.king.804@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Validation helpers
+    function isValidUserProfile(data) {
+      return data.uid is string && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() <= 256 &&
+             data.role in ['admin', 'student', 'parent'] &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 128)) &&
+             (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1024));
+    }
+
+    function isValidAdmission(data) {
+      return data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120 &&
+             data.fatherName is string && data.fatherName.size() >= 2 && data.fatherName.size() <= 120 &&
+             data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 30 &&
+             data.gradeLevel is string && data.gradeLevel.size() <= 60 &&
+             data.status in ['submitted', 'under_review', 'approved', 'interview_scheduled', 'rejected'] &&
+             (!('applicantUid' in data) || (data.applicantUid is string && data.applicantUid.size() <= 128)) &&
+             (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 30)) &&
+             (!('gender' in data) || (data.gender is string && data.gender.size() <= 20)) &&
+             (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() <= 30)) &&
+             (!('previousSchool' in data) || (data.previousSchool is string && data.previousSchool.size() <= 150)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 250)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500));
+    }
+
+    function isValidInquiry(data) {
+      return data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120 &&
+             data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 30 &&
+             data.className is string && data.className.size() <= 60 &&
+             data.message is string && data.message.size() >= 2 && data.message.size() <= 1000 &&
+             (!('status' in data) || data.status in ['new', 'contacted', 'closed']);
+    }
+
+    function isValidNotice(data) {
+      return data.title is string && data.title.size() >= 3 && data.title.size() <= 200 &&
+             data.content is string && data.content.size() >= 5 && data.content.size() <= 2000 &&
+             data.category in ['academic', 'admission', 'examination', 'holiday', 'event'] &&
+             data.authorEmail is string && data.authorEmail.size() <= 256 &&
+             (!('isPinned' in data) || data.isPinned is bool);
+    }
+
+    // User Profiles
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidUserProfile(incoming()) && (
+        (incoming().role != 'admin') || isAdmin()
+      );
+      allow update: if (isOwner(userId) || isAdmin()) && isValidUserProfile(incoming()) && (
+        (incoming().role == existing().role) || isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Admissions Applications
+    match /admissions/{applicationId} {
+      allow get: if isValidId(applicationId) && (
+        isAdmin() ||
+        (isSignedIn() && resource.data.applicantUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.applicantUid == request.auth.uid);
+      allow create: if isValidId(applicationId) && isValidAdmission(incoming()) &&
+        (
+          !('applicantUid' in incoming()) ||
+          incoming().applicantUid == 'guest' ||
+          (isSignedIn() && incoming().applicantUid == request.auth.uid)
+        );
+      allow update: if isValidId(applicationId) && isAdmin() && isValidAdmission(incoming());
+      allow delete: if isValidId(applicationId) && isAdmin();
+    }
+
+    // Public Inquiries
+    match /inquiries/{inquiryId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(inquiryId) && isValidInquiry(incoming());
+      allow update: if isValidId(inquiryId) && isAdmin();
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    // Notices & Announcements
+    match /notices/{noticeId} {
+      allow get, list: if isValidId(noticeId);
+      allow create: if isValidId(noticeId) && isAdmin() && isValidNotice(incoming());
+      allow update: if isValidId(noticeId) && isAdmin() && isValidNotice(incoming());
+      allow delete: if isValidId(noticeId) && isAdmin();
+    }
+
+    // Connection test doc
+    match /test/{docId} {
+      allow read: if true;
+    }
+  }
+}
